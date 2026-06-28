@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ward 7</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=Inconsolata:wght@400;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0608;
+    --surface: #110d0f;
+    --panel: #1a1215;
+    --blood: #6b1a1a;
+    --pale: #c8b89a;
+    --muted: #6b5a52;
+    --text: #d4c4b0;
+    --dim: #7a6a60;
+    --accent: #8b3a3a;
+    --cyan: #2a6b6b;
+    --yellow: #8b7a2a;
+    --font-title: 'Special Elite', serif;
+    --font-body: 'Inconsolata', monospace;
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  #game {
+    width: 800px; height: 520px;
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg);
+    border: 1px solid #2a1a1a;
+    overflow: hidden;
+  }
+
+  /* SCREENS */
+  .screen { display: none; width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* TITLE SCREEN */
+  #title-screen {
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0;
+    background: var(--bg);
+  }
+
+  #title-scene {
+    width: 100%; height: 320px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .hallway {
+    width: 100%; height: 100%;
+    position: absolute;
+    background: linear-gradient(to bottom, #080406 0%, #0f0809 40%, #150c0e 100%);
+  }
+
+  .hall-floor {
+    position: absolute; bottom: 0; width: 100%; height: 90px;
+    background: #0d0a0b;
+    border-top: 1px solid #1f1215;
+  }
+
+  .hall-ceil {
+    position: absolute; top: 0; width: 100%; height: 60px;
+    background: #08060700;
+  }
+
+  .hall-wall-left, .hall-wall-right {
+    position: absolute; top: 0; height: 100%; width: 140px;
+    background: linear-gradient(to right, #0c0709, transparent);
+  }
+  .hall-wall-right { right: 0; background: linear-gradient(to left, #0c0709, transparent); }
+
+  .door-frame {
+    position: absolute;
+    bottom: 90px; left: 50%;
+    transform: translateX(-50%);
+    width: 60px; height: 130px;
+    border: 2px solid #2a1a1a;
+    background: #050304;
+  }
+  .door-frame::before {
+    content: '';
+    position: absolute; top: -2px; left: -2px; right: -2px;
+    height: 20px;
+    background: #1a0f12;
+    border-bottom: 2px solid #2a1a1a;
+  }
+
+  .flicker-light {
+    position: absolute;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(180,140,80,0.04) 0%, transparent 70%);
+    top: 20%; left: 50%; transform: translateX(-50%);
+    animation: flicker 3s infinite;
+  }
+
+  @keyframes flicker {
+    0%,100% { opacity: 1; }
+    15% { opacity: 0.2; }
+    16% { opacity: 0.9; }
+    40% { opacity: 1; }
+    55% { opacity: 0.1; }
+    56% { opacity: 0.8; }
+    80% { opacity: 1; }
+  }
+
+  .title-mia {
+    position: absolute;
+    bottom: 90px; left: 50%;
+    transform: translateX(-50%);
+    width: 18px; height: 36px;
+  }
+
+  #title-text {
+    text-align: center;
+    padding: 20px 0 0;
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px;
+  }
+
+  #title-text h1 {
+    font-family: var(--font-title);
+    font-size: 52px;
+    color: var(--pale);
+    letter-spacing: 12px;
+    text-transform: uppercase;
+    animation: pulse-title 4s infinite;
+  }
+
+  @keyframes pulse-title {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  #title-text .subtitle {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  #start-btn {
+    margin-top: 8px;
+    background: none; border: 1px solid var(--muted);
+    color: var(--pale); font-family: var(--font-body);
+    font-size: 13px; letter-spacing: 3px;
+    padding: 8px 28px; cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    animation: blink-btn 2s infinite;
+  }
+  #start-btn:hover { border-color: var(--pale); background: rgba(200,184,154,0.05); }
+
+  @keyframes blink-btn {
+    0%,100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* SCENE LAYOUT */
+  #scene-screen {
+    flex-direction: column;
+  }
+
+  #scene-area {
+    width: 100%; height: 320px;
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  #scene-canvas {
+    width: 100%; height: 100%;
+    position: absolute; top: 0; left: 0;
+  }
+
+  #overlay-msg {
+    position: absolute;
+    top: 10px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.75);
+    color: var(--muted);
+    font-size: 11px; letter-spacing: 2px;
+    padding: 4px 12px;
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  #scene-name {
+    position: absolute; top: 10px; left: 12px;
+    font-size: 11px; color: var(--muted); letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  #heartbeat {
+    position: absolute; top: 10px; right: 12px;
+    font-size: 10px; color: var(--blood); letter-spacing: 1px;
+  }
+
+  /* DIALOGUE BOX */
+  #dialogue-box {
+    background: var(--surface);
+    border-top: 1px solid #2a1a1a;
+    padding: 14px 20px;
+    min-height: 90px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  #speaker {
+    font-size: 10px; letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+
+  #dialogue-text {
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 40px;
+  }
+
+  /* CHOICES */
+  #choices {
+    background: var(--panel);
+    border-top: 1px solid #1a1012;
+    padding: 10px 20px;
+    display: flex; gap: 8px;
+    flex-wrap: wrap;
+    min-height: 60px;
+    align-items: center;
+  }
+
+  .choice-btn {
+    background: none;
+    border: 1px solid #2a1a1a;
+    color: var(--pale);
+    font-family: var(--font-body);
+    font-size: 12px;
+    padding: 6px 14px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    text-align: left;
+  }
+  .choice-btn:hover {
+    border-color: var(--accent);
+    background: rgba(139,58,58,0.1);
+    color: #fff;
+  }
+
+  /* STATUS BAR */
+  #status-bar {
+    background: var(--bg);
+    border-top: 1px solid #1a1012;
+    padding: 6px 20px;
+    display: flex; gap: 20px; align-items: center;
+    flex-shrink: 0;
+    min-height: 30px;
+  }
+
+  .status-item {
+    font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .status-item span { color: var(--pale); }
+
+  /* INVENTORY */
+  #inventory {
+    display: flex; gap: 6px; margin-left: auto;
+  }
+
+  .inv-slot {
+    width: 28px; height: 28px;
+    border: 1px solid #2a1a1a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    title: attr(data-item);
+    cursor: default;
+    background: var(--surface);
+  }
+
+  /* SCREEN EFFECTS */
+  #vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.8) 100%);
+    pointer-events: none; z-index: 10;
+  }
+
+  #static-overlay {
+    position: absolute; inset: 0;
+    pointer-events: none; z-index: 9;
+    opacity: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  #transition-overlay {
+    position: absolute; inset: 0;
+    background: #000;
+    pointer-events: none; z-index: 20;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  /* ENDING SCREEN */
+  #ending-screen {
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 24px;
+    background: var(--bg);
+  }
+
+  #ending-title {
+    font-family: var(--font-title);
+    font-size: 32px; color: var(--pale);
+    letter-spacing: 6px; text-align: center;
+  }
+
+  #ending-body {
+    max-width: 500px; text-align: center;
+    color: var(--muted); font-size: 14px;
+    line-height: 1.8;
+  }
+
+  #ending-sub {
+    font-size: 11px; letter-spacing: 3px;
+    color: var(--dim); text-transform: uppercase;
+  }
+
+  #restart-btn {
+    background: none; border: 1px solid #2a1a1a;
+    color: var(--muted); font-family: var(--font-body);
+    font-size: 12px; letter-spacing: 3px;
+    padding: 8px 24px; cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+  }
+  #restart-btn:hover { border-color: var(--muted); color: var(--pale); }
+
+  /* PIXEL MIA SVG */
+  .mia-sprite {
+    image-rendering: pixelated;
+  }
+</style>
+</head>
+<body>
+
+<div id="game">
+
+  <!-- TITLE SCREEN -->
+  <div id="title-screen" class="screen active">
+    <div id="title-scene">
+      <div class="hallway">
+        <div class="hall-ceil"></div>
+        <div class="hall-wall-left"></div>
+        <div class="hall-wall-right"></div>
+        <div class="flicker-light"></div>
+
+        <!-- Pixel hallway lines (perspective) -->
+        <svg width="100%" height="100%" style="position:absolute;top:0;left:0;" viewBox="0 0 800 320" preserveAspectRatio="none">
+          <!-- Floor lines -->
+          <line x1="0" y1="230" x2="800" y2="230" stroke="#1a1012" stroke-width="0.5"/>
+          <!-- Ceiling line -->
+          <line x1="0" y1="60" x2="800" y2="60" stroke="#1a1012" stroke-width="0.5"/>
+          <!-- Perspective walls -->
+          <line x1="0" y1="60" x2="340" y2="140" stroke="#1f1215" stroke-width="0.5"/>
+          <line x1="800" y1="60" x2="460" y2="140" stroke="#1f1215" stroke-width="0.5"/>
+          <line x1="0" y1="230" x2="340" y2="180" stroke="#1f1215" stroke-width="0.5"/>
+          <line x1="800" y1="230" x2="460" y2="180" stroke="#1f1215" stroke-width="0.5"/>
+          <!-- Door frame -->
+          <rect x="355" y="120" width="90" height="140" fill="#080507" stroke="#2a1a1a" stroke-width="1.5"/>
+          <rect x="355" y="120" width="90" height="20" fill="#120c0e" stroke="#2a1a1a" stroke-width="0.5"/>
+          <!-- Door knob -->
+          <circle cx="382" cy="198" r="3" fill="#2a1a1a"/>
+          <!-- Drip on wall -->
+          <rect x="310" y="80" width="2" height="30" fill="#3d1010" opacity="0.6"/>
+          <rect x="310" y="110" width="2" height="8" fill="#3d1010" opacity="0.3"/>
+          <rect x="490" y="90" width="2" height="20" fill="#3d1010" opacity="0.4"/>
+          <!-- Flickering light bulb -->
+          <circle cx="400" cy="62" r="6" fill="#c8a050" opacity="0.3"/>
+          <line x1="400" y1="56" x2="400" y2="60" stroke="#9a7840" stroke-width="1.5"/>
+        </svg>
+
+        <!-- Mia pixel art -->
+        <svg class="mia-sprite title-mia" viewBox="0 0 9 18" width="18" height="36"
+             style="position:absolute;bottom:90px;left:50%;transform:translateX(-50%)">
+          <!-- head -->
+          <rect x="2" y="0" width="5" height="5" fill="#c8a07a"/>
+          <!-- hair -->
+          <rect x="2" y="0" width="5" height="2" fill="#3a2010"/>
+          <rect x="1" y="1" width="1" height="3" fill="#3a2010"/>
+          <rect x="7" y="1" width="1" height="3" fill="#3a2010"/>
+          <!-- eyes -->
+          <rect x="3" y="2" width="1" height="1" fill="#1a0f0a"/>
+          <rect x="5" y="2" width="1" height="1" fill="#1a0f0a"/>
+          <!-- dress -->
+          <rect x="2" y="5" width="5" height="6" fill="#4a2a3a"/>
+          <!-- arms -->
+          <rect x="1" y="5" width="1" height="5" fill="#c8a07a"/>
+          <rect x="7" y="5" width="1" height="5" fill="#c8a07a"/>
+          <!-- legs -->
+          <rect x="2" y="11" width="2" height="5" fill="#2a1a2a"/>
+          <rect x="5" y="11" width="2" height="5" fill="#2a1a2a"/>
+          <!-- shoes -->
+          <rect x="2" y="16" width="2" height="2" fill="#1a1015"/>
+          <rect x="5" y="16" width="2" height="2" fill="#1a1015"/>
+        </svg>
+
+        <div class="flicker-light" style="animation-delay:0.7s;opacity:0.5"></div>
+      </div>
+    </div>
+
+    <div id="title-text">
+      <div class="subtitle">a game about remembering</div>
+      <h1>Ward 7</h1>
+      <div style="color:var(--dim);font-size:11px;letter-spacing:2px">you woke up alone</div>
+      <button id="start-btn" onclick="startGame()">press to enter</button>
+    </div>
+  </div>
+
+  <!-- SCENE SCREEN -->
+  <div id="scene-screen" class="screen">
+    <div id="scene-area">
+      <canvas id="scene-canvas" width="800" height="320"></canvas>
+      <div id="vignette"></div>
+      <div id="static-overlay"></div>
+      <div id="overlay-msg"></div>
+      <div id="scene-name"></div>
+      <div id="heartbeat">♥ ♥ ♥</div>
+      <div id="transition-overlay"></div>
+    </div>
+    <div id="dialogue-box">
+      <div id="speaker">MIA</div>
+      <div id="dialogue-text"></div>
+    </div>
+    <div id="choices"></div>
+    <div id="status-bar">
+      <div class="status-item">room <span id="room-num">1</span>/3</div>
+      <div class="status-item">sanity <span id="sanity-val">100</span></div>
+      <div id="inventory"></div>
+    </div>
+  </div>
+
+  <!-- ENDING SCREEN -->
+  <div id="ending-screen" class="screen">
+    <div id="ending-title"></div>
+    <div id="ending-body"></div>
+    <div id="ending-sub"></div>
+    <button id="restart-btn" onclick="location.reload()">play again</button>
+  </div>
+
+</div>
+
+<script>
+const canvas = document.getElementById('scene-canvas');
+const ctx = canvas.getContext('2d');
+
+// ─── GAME STATE ────────────────────────────────────────────────────────────
+const state = {
+  room: 0,
+  sanity: 100,
+  inventory: [],
+  flags: {},
+  dialogueQueue: [],
+  typing: false,
+  phase: 'dialogue', // dialogue | choices
+  hoverItem: null,
+};
+
+// ─── CONTENT ────────────────────────────────────────────────────────────────
+
+const rooms = [
+  // ROOM 0: Waking Room
+  {
+    id: 'waking-room',
+    name: 'Ward 7 — Room 12',
+    bg: drawWakingRoom,
+    items: [
+      { id: 'bed', label: 'hospital bed', x: 80, y: 140, w: 180, h: 120 },
+      { id: 'window', label: 'barred window', x: 580, y: 60, w: 140, h: 120 },
+      { id: 'door', label: 'door to hallway', x: 300, y: 80, w: 80, h: 180 },
+      { id: 'drawing', label: 'child\'s drawing', x: 460, y: 200, w: 60, h: 50 },
+    ],
+    onEnter: [
+      { speaker: 'MIA', text: '...it smells like medicine. And something else. Something wrong.' },
+      { speaker: 'MIA', text: 'I don\'t remember falling asleep here.' },
+      { speaker: 'MIA', text: 'Mama always says to stay calm when I\'m scared.' },
+    ],
+    onItem: {
+      bed: [{ speaker: 'MIA', text: 'There\'s a dark stain on the mattress. The pillow has hair on it. Not mine.' }],
+      window: [
+        { speaker: 'MIA', text: 'Outside, there\'s fog. Just fog. No trees. No road.' },
+        { speaker: 'MIA', text: '...the bars have scratch marks on them. Long ones. From inside.' },
+      ],
+      door: null, // opens choices
+      drawing: [
+        { speaker: 'MIA', text: 'It\'s a drawing of a little girl. She has X\'s for eyes.' },
+        { speaker: 'MIA', text: 'On the back, it says: "DON\'T FOLLOW THE VOICE."' },
+        { speaker: 'ACTION', text: 'Mia takes the drawing.' },
+      ],
+    },
+    doorChoices: [
+      { text: '→ Open the door slowly', next: 'hallway', flag: 'careful' },
+      { text: '→ Listen at the door first', next: 'hallway', flag: 'cautious', extra: '...you hear humming. A lullaby. Your mother\'s lullaby.' },
+      { text: '→ Push it hard and run', next: 'hallway', flag: 'reckless', sanity: -15 },
+    ],
+  },
+
+  // ROOM 1: Hallway
+  {
+    id: 'hallway',
+    name: 'Ward 7 — Hallway B',
+    bg: drawHallway,
+    items: [
+      { id: 'mirror', label: 'cracked mirror', x: 60, y: 80, w: 70, h: 160 },
+      { id: 'gurney', label: 'overturned gurney', x: 480, y: 180, w: 200, h: 100 },
+      { id: 'sign', label: 'room number sign', x: 320, y: 60, w: 120, h: 40 },
+      { id: 'stairs', label: 'stairwell door', x: 680, y: 80, w: 90, h: 200 },
+    ],
+    onEnter: [
+      { speaker: 'MIA', text: 'The hallway stretches in both directions. The lights buzz and pop.' },
+      { speaker: 'MIA', text: 'I can hear something breathing. Slow. Deep. Like it\'s been waiting.' },
+    ],
+    onItem: {
+      mirror: null, // special — shows hallucination
+      gurney: [
+        { speaker: 'MIA', text: 'There are restraint straps on it. Torn. Like someone — or something — broke free.' },
+      ],
+      sign: [
+        { speaker: 'MIA', text: 'It says "WARD 7 — CLOSED 1989". But the date below it has been scratched out.' },
+        { speaker: 'MIA', text: 'Someone wrote over it in pen: "she\'s still here"' },
+      ],
+      stairs: null, // opens choices
+    },
+    stairsChoices: [
+      { text: '→ Go up to Floor 3', next: 'operatingRoom', flag: 'brave' },
+      { text: '→ Check the supply closet first', next: 'operatingRoom', flag: 'thorough', item: '🔑', itemName: 'key' },
+      { text: '→ Call out for mama', next: 'operatingRoom', flag: 'vocal', sanity: -10, extra: 'An echo returns. But it isn\'t your voice that answers.' },
+    ],
+    mirrorDialogue: [
+      { speaker: 'MIA', text: 'In the mirror... I see myself. But I\'m not moving.' },
+      { speaker: 'MIA', text: 'The reflection smiles. I didn\'t smile.' },
+      { speaker: '???', text: 'You look just like her.' },
+    ],
+  },
+
+  // ROOM 2: Operating Room
+  {
+    id: 'operatingRoom',
+    name: 'Ward 7 — O.R. 3',
+    bg: drawOperatingRoom,
+    items: [
+      { id: 'table', label: 'operating table', x: 270, y: 120, w: 260, h: 140 },
+      { id: 'cabinet', label: 'glass cabinet', x: 620, y: 70, w: 120, h: 200 },
+      { id: 'photo', label: 'framed photograph', x: 60, y: 90, w: 100, h: 80 },
+      { id: 'voice', label: '??? in the corner', x: 680, y: 200, w: 80, h: 100 },
+    ],
+    onEnter: [
+      { speaker: 'MIA', text: 'The operating room. The lights here still work. Bright. Too bright.' },
+      { speaker: 'MIA', text: 'Someone has been here recently. There\'s a cup of tea on the table. Still warm.' },
+    ],
+    onItem: {
+      table: [
+        { speaker: 'MIA', text: 'There\'s a name carved into the edge of the table. Deep. Like they had time.' },
+        { speaker: 'MIA', text: '...it\'s my name.' },
+      ],
+      cabinet: [
+        { speaker: 'MIA', text: 'Inside: rows of glass jars. Each one has a label: a name, a date, and the word "FORGOTTEN".' },
+        { speaker: 'MIA', text: 'The last jar is empty. Its label says my name and today\'s date.' },
+      ],
+      photo: null, // special — triggers realization
+      voice: null, // triggers ending choices
+    },
+    photoDialogue: [
+      { speaker: 'MIA', text: 'It\'s a family photo. A mother and a little girl. They look happy.' },
+      { speaker: 'MIA', text: 'But the mother\'s face has been torn away.' },
+      { speaker: 'MIA', text: '...I recognize the dress the girl is wearing. I\'m wearing it right now.' },
+    ],
+    endingChoices: [
+      { text: '→ "Mama? Is that you?"', ending: 'trust' },
+      { text: '→ Run to the door', ending: 'escape' },
+      { text: '→ Look at the drawing again', ending: 'remember' },
+    ],
+  },
+];
+
+const endings = {
+  trust: {
+    title: 'The Forgetting',
+    body: 'You walked toward the voice in the corner. It was warm, and it smelled like her. She held you close. You felt yourself get lighter — thoughts dissolving like sugar in rain. By morning, the jar was full. The label read: Mia. Age 9. Forgotten peacefully. The little girl in the hallway passed someone on the way out. She didn\'t recognize herself.',
+    sub: 'ending 1 of 3 — the child who trusted',
+  },
+  escape: {
+    title: 'The Door',
+    body: 'You ran. The hallway stretched. The lights went out one by one behind you. You burst through the front door into white fog. It was cold. You ran until your legs gave out, and then you kept running. Three days later, a truck driver found a little girl sitting alone on an empty road. She couldn\'t remember her name. But she was alive.',
+    sub: 'ending 2 of 3 — the child who ran',
+  },
+  remember: {
+    title: 'Ward Seven',
+    body: 'You unfolded the drawing. "DON\'T FOLLOW THE VOICE." You looked at the thing in the corner — really looked. It wasn\'t your mother. It never was. You closed your eyes, held the drawing to your chest, and remembered: your room. Your window. Your name. When you opened your eyes, you were sitting outside on the hospital steps. The building behind you was dark. Every window, empty. You walked home. You never told anyone what you saw. But sometimes, late at night, you still hear the lullaby.',
+    sub: 'ending 3 of 3 — the child who remembered  ✦ true ending',
+  },
+};
+
+// ─── DRAWING FUNCTIONS ──────────────────────────────────────────────────────
+
+function clearCanvas() {
+  ctx.clearRect(0, 0, 800, 320);
+}
+
+function drawWakingRoom() {
+  clearCanvas();
+  // Floor
+  ctx.fillStyle = '#0d0a0b';
+  ctx.fillRect(0, 230, 800, 90);
+  // Wall
+  ctx.fillStyle = '#0f0a0c';
+  ctx.fillRect(0, 0, 800, 230);
+  // Baseboard
+  ctx.fillStyle = '#1a1012';
+  ctx.fillRect(0, 220, 800, 10);
+
+  // Wallpaper lines (asylum aesthetic)
+  ctx.strokeStyle = '#1a1215';
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x < 800; x += 40) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 220); ctx.stroke();
+  }
+
+  // Bed
+  ctx.fillStyle = '#1a1215';
+  ctx.fillRect(40, 160, 220, 80);
+  ctx.fillStyle = '#0f0a0b';
+  ctx.fillRect(40, 155, 220, 15); // headboard
+  ctx.fillStyle = '#2a1a20';
+  ctx.fillRect(50, 175, 200, 55); // mattress
+  // Stain
+  ctx.fillStyle = '#3d1010';
+  ctx.beginPath();
+  ctx.ellipse(160, 220, 30, 12, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Pillow
+  ctx.fillStyle = '#b0a090';
+  ctx.fillRect(55, 170, 80, 20);
+  ctx.fillStyle = '#8a7a70';
+  ctx.fillRect(58, 173, 74, 14);
+
+  // Window
+  ctx.fillStyle = '#050304';
+  ctx.fillRect(570, 50, 160, 130);
+  ctx.strokeStyle = '#2a1a1a';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(570, 50, 160, 130);
+  // Window light (dim)
+  ctx.fillStyle = 'rgba(150,160,140,0.04)';
+  ctx.fillRect(575, 55, 150, 120);
+  // Bars
+  ctx.strokeStyle = '#1a1215';
+  ctx.lineWidth = 3;
+  for (let bx = 595; bx < 720; bx += 30) {
+    ctx.beginPath(); ctx.moveTo(bx, 55); ctx.lineTo(bx, 175); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(575, 115); ctx.lineTo(725, 115); ctx.stroke();
+  // Scratch marks on bars
+  ctx.strokeStyle = '#3a2020';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(598, 70); ctx.lineTo(610, 90); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(602, 72); ctx.lineTo(614, 92); ctx.stroke();
+
+  // Door
+  ctx.fillStyle = '#150c0e';
+  ctx.fillRect(290, 70, 100, 190);
+  ctx.strokeStyle = '#2a1a1a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(290, 70, 100, 190);
+  // Door panels
+  ctx.strokeStyle = '#1a1012';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(298, 78, 84, 80);
+  ctx.strokeRect(298, 168, 84, 80);
+  // Knob
+  ctx.fillStyle = '#3a2a20';
+  ctx.beginPath(); ctx.arc(322, 170, 5, 0, Math.PI*2); ctx.fill();
+
+  // Child's drawing on floor
+  ctx.fillStyle = '#c8a060';
+  ctx.fillRect(460, 205, 55, 40);
+  ctx.fillStyle = '#b89050';
+  // Stick figure on drawing
+  ctx.fillStyle = '#3a2010';
+  ctx.fillRect(478, 212, 8, 6); // head
+  ctx.fillRect(481, 218, 2, 10); // body
+  ctx.fillRect(476, 220, 10, 2); // arms
+  ctx.fillRect(479, 228, 2, 7); // left leg
+  ctx.fillRect(483, 228, 2, 7); // right leg
+  // X eyes
+  ctx.fillStyle = '#1a0f0a';
+  ctx.fillRect(479, 214, 2, 2);
+  ctx.fillRect(483, 214, 2, 2);
+
+  // Drip
+  ctx.fillStyle = '#4a1010';
+  ctx.fillRect(420, 30, 3, 80);
+  ctx.fillStyle = '#3d0f0f';
+  ctx.fillRect(420, 110, 3, 20);
+
+  drawMia(400, 230);
+}
+
+function drawHallway() {
+  clearCanvas();
+  // Ceiling
+  ctx.fillStyle = '#080607';
+  ctx.fillRect(0, 0, 800, 70);
+  // Floor
+  ctx.fillStyle = '#0d0a0b';
+  ctx.fillRect(0, 240, 800, 80);
+  // Walls
+  ctx.fillStyle = '#0f0a0c';
+  ctx.fillRect(0, 70, 800, 170);
+  // Baseboard
+  ctx.fillStyle = '#1a1012';
+  ctx.fillRect(0, 230, 800, 12);
+  // Ceiling trim
+  ctx.fillStyle = '#1a1012';
+  ctx.fillRect(0, 68, 800, 6);
+
+  // Tile lines on floor
+  ctx.strokeStyle = '#151012';
+  ctx.lineWidth = 0.5;
+  for (let tx = 0; tx < 800; tx += 50) {
+    ctx.beginPath(); ctx.moveTo(tx, 240); ctx.lineTo(tx, 320); ctx.stroke();
+  }
+  for (let ty = 240; ty < 320; ty += 40) {
+    ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(800, ty); ctx.stroke();
+  }
+
+  // Fluorescent lights on ceiling
+  for (let lx = 80; lx < 800; lx += 200) {
+    ctx.fillStyle = '#2a2015';
+    ctx.fillRect(lx, 68, 100, 8);
+    ctx.fillStyle = 'rgba(200,180,100,0.06)';
+    ctx.fillRect(lx-20, 68, 140, 4);
+  }
+
+  // Mirror
+  ctx.fillStyle = '#1a1215';
+  ctx.fillRect(50, 75, 90, 175);
+  ctx.strokeStyle = '#2a1a1a';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(50, 75, 90, 175);
+  // Cracks
+  ctx.strokeStyle = '#3a2a30';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(80, 80); ctx.lineTo(100, 140); ctx.lineTo(130, 100); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(90, 200); ctx.lineTo(110, 240); ctx.stroke();
+  // Mirror reflection tint
+  ctx.fillStyle = 'rgba(100,80,80,0.08)';
+  ctx.fillRect(55, 80, 80, 165);
+
+  // Gurney
+  ctx.fillStyle = '#1a1215';
+  ctx.fillRect(470, 190, 220, 15); // base
+  ctx.fillRect(480, 175, 200, 20); // top platform
+  ctx.fillStyle = '#2a1a20';
+  ctx.fillRect(485, 160, 190, 20); // mattress (displaced)
+  // Wheels
+  ctx.fillStyle = '#0d0a0b';
+  for (let wx of [490, 540, 590, 640, 685]) {
+    ctx.beginPath(); ctx.arc(wx, 207, 6, 0, Math.PI*2); ctx.fill();
+  }
+  // Restraint straps
+  ctx.strokeStyle = '#4a3a2a';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(520, 178); ctx.lineTo(520, 165); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(600, 178); ctx.lineTo(606, 160); ctx.stroke();
+  ctx.strokeStyle = '#2a1a10';
+  ctx.beginPath(); ctx.moveTo(606, 160); ctx.lineTo(630, 145); ctx.stroke();
+
+  // Room sign
+  ctx.fillStyle = '#1a1215';
+  ctx.fillRect(315, 58, 130, 35);
+  ctx.strokeStyle = '#2a1a1a';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(315, 58, 130, 35);
+  ctx.fillStyle = '#5a4040';
+  ctx.font = '10px Inconsolata, monospace';
+  ctx.fillText('WARD 7 — CLOSED 1989', 322, 80);
+
+  // Stairwell door
+  ctx.fillStyle = '#0d080a';
+  ctx.fillRect(680, 70, 100, 200);
+  ctx.strokeStyle = '#2a1a1a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(680, 70, 100, 200);
+  ctx.strokeRect(688, 78, 84, 80);
+  ctx.strokeRect(688, 168, 84, 80);
+  ctx.fillStyle = '#3a2a20';
+  ctx.beginPath(); ctx.arc(702, 175, 5, 0, Math.PI*2); ctx.fill();
+
+  // Drips on wall
+  ctx.fillStyle = '#4a1010';
+  ctx.fillRect(200, 75, 2, 60);
+  ctx.fillRect(650, 75, 2, 40);
+
+  drawMia(380, 240);
+}
+
+function drawOperatingRoom() {
+  clearCanvas();
+  // Brighter room
+  ctx.fillStyle = '#0f0d0e';
+  ctx.fillRect(0, 0, 800, 320);
+  // Floor tiles
+  ctx.fillStyle = '#0d0b0c';
+  ctx.fillRect(0, 230, 800, 90);
+  for (let tx = 0; tx < 800; tx += 60) {
+    ctx.strokeStyle = '#151215';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(tx, 230, 60, 45);
+    ctx.strokeRect(tx, 275, 60, 45);
+  }
+  // Bright surgical light (overhead)
+  ctx.fillStyle = '#1a1820';
+  ctx.fillRect(300, 0, 200, 30);
+  ctx.fillStyle = 'rgba(200,200,180,0.08)';
+  ctx.beginPath();
+  ctx.ellipse(400, 30, 120, 180, 0, 0, Math.PI*2);
+  ctx.fill();
+
+  // Operating table
+  ctx.fillStyle = '#1a1820';
+  ctx.fillRect(260, 175, 280, 70); // base
+  ctx.fillStyle = '#c8c0b0';
+  ctx.fillRect(270, 155, 260, 25); // surface (shiny)
+  ctx.fillStyle = '#b0a89a';
+  ctx.fillRect(275, 158, 250, 19);
+
+  // Foot rests / stirrups
+  ctx.fillStyle = '#1a1820';
+  ctx.fillRect(480, 150, 15, 30);
+  ctx.fillRect(295, 150, 15, 30);
+
+  // Photo on wall
+  ctx.fillStyle = '#0d0a0b';
+  ctx.fillRect(50, 80, 110, 90);
+  ctx.strokeStyle = '#3a2a20';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(50, 80, 110, 90);
+  // Photo content — mother with torn face
+  ctx.fillStyle = '#b0a090';
+  ctx.fillRect(60, 90, 90, 70); // background
+  // Girl figure
+  ctx.fillStyle = '#7a6a5a';
+  ctx.fillRect(100, 100, 20, 45);
+  ctx.fillStyle = '#c8a07a';
+  ctx.beginPath(); ctx.arc(110, 95, 10, 0, Math.PI*2); ctx.fill();
+  // Mother figure (torn)
+  ctx.fillStyle = '#7a6a5a';
+  ctx.fillRect(65, 100, 20, 45);
+  // Torn face
+  ctx.fillStyle = '#0d0a0b';
+  ctx.fillRect(63, 88, 22, 18);
+  ctx.strokeStyle = '#4a2a2a';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(65, 88); ctx.lineTo(70, 106); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(70, 88); ctx.lineTo(75, 106); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(75, 88); ctx.lineTo(80, 106); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(80, 88); ctx.lineTo(83, 106); ctx.stroke();
+
+  // Glass cabinet
+  ctx.fillStyle = '#0f0d10';
+  ctx.fillRect(615, 60, 150, 200);
+  ctx.strokeStyle = '#2a2a3a';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(615, 60, 150, 200);
+  // Glass shelves
+  ctx.strokeStyle = '#1a1a2a';
+  ctx.lineWidth = 0.5;
+  ctx.beginPath(); ctx.moveTo(620, 110); ctx.lineTo(760, 110); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(620, 160); ctx.lineTo(760, 160); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(620, 210); ctx.lineTo(760, 210); ctx.stroke();
+  // Jars
+  for (let j = 0; j < 4; j++) {
+    for (let row = 0; row < 3; row++) {
+      ctx.fillStyle = 'rgba(80,90,120,0.15)';
+      ctx.strokeStyle = '#2a2a3a';
+      ctx.lineWidth = 1;
+      const jx = 625 + j * 32;
+      const jy = 70 + row * 50;
+      ctx.fillRect(jx, jy, 24, 35);
+      ctx.strokeRect(jx, jy, 24, 35);
+      ctx.fillStyle = 'rgba(80,90,120,0.25)';
+      ctx.fillRect(jx+2, jy+2, 20, 8);
+    }
+  }
+  // Last jar empty
+  ctx.fillStyle = 'rgba(0,0,0,0)';
+  ctx.strokeStyle = '#4a4a5a';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(625, 220, 24, 35);
+
+  // Voice / entity in corner
+  ctx.fillStyle = '#0a0809';
+  ctx.fillRect(700, 200, 80, 110);
+  // Shadowy figure suggestion
+  ctx.fillStyle = 'rgba(40,20,30,0.6)';
+  ctx.beginPath();
+  ctx.ellipse(740, 235, 18, 30, 0, 0, Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(40,20,30,0.3)';
+  ctx.beginPath();
+  ctx.ellipse(740, 280, 22, 35, 0, 0, Math.PI*2);
+  ctx.fill();
+  // Eyes
+  ctx.fillStyle = 'rgba(180,100,80,0.4)';
+  ctx.beginPath(); ctx.arc(733, 228, 3, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(747, 228, 3, 0, Math.PI*2); ctx.fill();
+
+  drawMia(390, 230);
+}
+
+function drawMia(x, y) {
+  // Pixel Mia, 18px wide 36px tall
+  const s = 3; // scale
+  const ox = x - 9*s/2;
+  const oy = y - 18*s;
+
+  const pixels = [
+    // head
+    {x:2,y:0,w:5,h:5,c:'#c8a07a'},
+    // hair
+    {x:2,y:0,w:5,h:2,c:'#3a2010'},
+    {x:1,y:1,w:1,h:3,c:'#3a2010'},
+    {x:7,y:1,w:1,h:3,c:'#3a2010'},
+    // eyes
+    {x:3,y:2,w:1,h:1,c:'#1a0f0a'},
+    {x:5,y:2,w:1,h:1,c:'#1a0f0a'},
+    // mouth
+    {x:4,y:4,w:1,h:1,c:'#8a5040'},
+    // dress
+    {x:2,y:5,w:5,h:6,c:'#4a2a3a'},
+    // collar
+    {x:3,y:5,w:3,h:1,c:'#6a3a4a'},
+    // arms
+    {x:1,y:5,w:1,h:5,c:'#c8a07a'},
+    {x:7,y:5,w:1,h:5,c:'#c8a07a'},
+    // hands
+    {x:1,y:10,w:1,h:1,c:'#b89070'},
+    {x:7,y:10,w:1,h:1,c:'#b89070'},
+    // skirt
+    {x:1,y:10,w:7,h:3,c:'#4a2a3a'},
+    // legs
+    {x:2,y:13,w:2,h:4,c:'#2a1a2a'},
+    {x:5,y:13,w:2,h:4,c:'#2a1a2a'},
+    // socks
+    {x:2,y:15,w:2,h:1,c:'#c8c0b8'},
+    {x:5,y:15,w:2,h:1,c:'#c8c0b8'},
+    // shoes
+    {x:1,y:16,w:3,h:2,c:'#1a1015'},
+    {x:5,y:16,w:3,h:2,c:'#1a1015'},
+  ];
+
+  pixels.forEach(p => {
+    ctx.fillStyle = p.c;
+    ctx.fillRect(ox + p.x*s, oy + p.y*s, p.w*s, p.h*s);
+  });
+}
+
+// ─── DIALOGUE ENGINE ────────────────────────────────────────────────────────
+
+let typeInterval = null;
+
+function typeText(text, onDone) {
+  const el = document.getElementById('dialogue-text');
+  el.textContent = '';
+  state.typing = true;
+  let i = 0;
+  clearInterval(typeInterval);
+  typeInterval = setInterval(() => {
+    el.textContent += text[i];
+    i++;
+    if (i >= text.length) {
+      clearInterval(typeInterval);
+      state.typing = false;
+      if (onDone) onDone();
+    }
+  }, 28);
+}
+
+function setSpeaker(name) {
+  const colors = { 'MIA': '#8b6a4a', 'ACTION': '#4a6b8b', '???': '#8b3a3a' };
+  const el = document.getElementById('speaker');
+  el.textContent = name;
+  el.style.color = colors[name] || '#6b5a52';
+}
+
+function showDialogue(lines, onAllDone) {
+  if (!lines || lines.length === 0) {
+    if (onAllDone) onAllDone();
+    return;
+  }
+  const [first, ...rest] = lines;
+  setSpeaker(first.speaker);
+  typeText(first.text, () => {
+    setTimeout(() => {
+      showDialogue(rest, onAllDone);
+    }, 800);
+  });
+}
+
+// ─── SCENE INTERACTION ──────────────────────────────────────────────────────
+
+function getHoveredItem(mx, my, roomIdx) {
+  const room = rooms[roomIdx];
+  for (const item of room.items) {
+    if (mx >= item.x && mx <= item.x + item.w && my >= item.y && my <= item.y + item.h) {
+      return item;
+    }
+  }
+  return null;
+}
+
+function showOverlay(text) {
+  const el = document.getElementById('overlay-msg');
+  el.textContent = text;
+  el.style.opacity = '1';
+}
+
+function hideOverlay() {
+  const el = document.getElementById('overlay-msg');
+  el.style.opacity = '0';
+}
+
+function handleItemClick(itemId) {
+  if (state.phase !== 'dialogue') return;
+  const room = rooms[state.room];
+
+  // Special handlers
+  if (state.room === 0 && itemId === 'door') {
+    showDoorChoices();
+    return;
+  }
+  if (state.room === 0 && itemId === 'drawing') {
+    const lines = room.onItem.drawing;
+    showDialogue(lines, () => {
+      if (!state.inventory.includes('drawing')) {
+        state.inventory.push('drawing');
+        renderInventory();
+      }
+    });
+    return;
+  }
+  if (state.room === 1 && itemId === 'mirror') {
+    showDialogue(room.mirrorDialogue, () => {
+      adjustSanity(-15);
+    });
+    return;
+  }
+  if (state.room === 1 && itemId === 'stairs') {
+    showStairsChoices();
+    return;
+  }
+  if (state.room === 2 && itemId === 'photo') {
+    showDialogue(room.photoDialogue, () => {
+      adjustSanity(-10);
+    });
+    return;
+  }
+  if (state.room === 2 && itemId === 'voice') {
+    showEndingChoices();
+    return;
+  }
+
+  const lines = room.onItem[itemId];
+  if (lines) showDialogue(lines);
+}
+
+function showDoorChoices() {
+  const choices = rooms[0].doorChoices;
+  renderChoices(choices.map(c => ({
+    text: c.text,
+    action: () => {
+      state.flags[c.flag] = true;
+      if (c.sanity) adjustSanity(c.sanity);
+      clearChoices();
+      if (c.extra) {
+        showDialogue([{speaker: 'ACTION', text: c.extra}], () => {
+          setTimeout(() => goToRoom(1), 800);
+        });
+      } else {
+        goToRoom(1);
+      }
+    }
+  })));
+}
+
+function showStairsChoices() {
+  const choices = rooms[1].stairsChoices;
+  renderChoices(choices.map(c => ({
+    text: c.text,
+    action: () => {
+      state.flags[c.flag] = true;
+      if (c.sanity) adjustSanity(c.sanity);
+      if (c.item && !state.inventory.includes(c.itemName)) {
+        state.inventory.push(c.itemName);
+        renderInventory();
+      }
+      clearChoices();
+      if (c.extra) {
+        showDialogue([{speaker: '???', text: c.extra}], () => {
+          setTimeout(() => goToRoom(2), 800);
+        });
+      } else {
+        goToRoom(2);
+      }
+    }
+  })));
+}
+
+function showEndingChoices() {
+  showDialogue([
+    {speaker: '???', text: 'Mia... I\'ve been waiting so long. Don\'t you recognize me?'},
+    {speaker: 'MIA', text: '...'},
+  ], () => {
+    const choices = rooms[2].endingChoices;
+    renderChoices(choices.map(c => ({
+      text: c.text,
+      action: () => {
+        clearChoices();
+        triggerEnding(c.ending);
+      }
+    })));
+  });
+}
+
+function renderChoices(choices) {
+  state.phase = 'choices';
+  const el = document.getElementById('choices');
+  el.innerHTML = '';
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = c.text;
+    btn.onclick = c.action;
+    el.appendChild(btn);
+  });
+}
+
+function clearChoices() {
+  document.getElementById('choices').innerHTML = '';
+  state.phase = 'dialogue';
+}
+
+function adjustSanity(delta) {
+  state.sanity = Math.max(0, Math.min(100, state.sanity + delta));
+  document.getElementById('sanity-val').textContent = state.sanity;
+
+  // visual effect
+  if (delta < 0) {
+    const overlay = document.getElementById('static-overlay');
+    overlay.style.opacity = '0.12';
+    setTimeout(() => { overlay.style.opacity = '0'; }, 400);
+  }
+
+  // update heartbeat
+  const hb = document.getElementById('heartbeat');
+  if (state.sanity > 70) hb.textContent = '♥ ♥ ♥';
+  else if (state.sanity > 40) hb.textContent = '♥ ♥';
+  else hb.textContent = '♥';
+  hb.style.color = state.sanity < 40 ? '#8b1a1a' : '#6b1a1a';
+}
+
+function renderInventory() {
+  const el = document.getElementById('inventory');
+  el.innerHTML = '';
+  const icons = { drawing: '📄', key: '🔑' };
+  state.inventory.forEach(item => {
+    const slot = document.createElement('div');
+    slot.className = 'inv-slot';
+    slot.title = item;
+    slot.textContent = icons[item] || '?';
+    el.appendChild(slot);
+  });
+}
+
+// ─── ROOM TRANSITIONS ────────────────────────────────────────────────────────
+
+function goToRoom(idx) {
+  const overlay = document.getElementById('transition-overlay');
+  overlay.style.opacity = '1';
+  setTimeout(() => {
+    state.room = idx;
+    renderRoom(idx);
+    overlay.style.opacity = '0';
+  }, 600);
+}
+
+function renderRoom(idx) {
+  const room = rooms[idx];
+  document.getElementById('room-num').textContent = idx + 1;
+  document.getElementById('scene-name').textContent = room.name;
+  clearChoices();
+  room.bg();
+  showDialogue(room.onEnter);
+}
+
+// ─── ENDING ──────────────────────────────────────────────────────────────────
+
+function triggerEnding(endingKey) {
+  const overlay = document.getElementById('transition-overlay');
+  overlay.style.opacity = '1';
+  setTimeout(() => {
+    const e = endings[endingKey];
+    showScreen('ending-screen');
+    document.getElementById('ending-title').textContent = e.title;
+    document.getElementById('ending-body').textContent = e.body;
+    document.getElementById('ending-sub').textContent = e.sub;
+    overlay.style.opacity = '0';
+  }, 800);
+}
+
+// ─── SCREEN MANAGEMENT ──────────────────────────────────────────────────────
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  showScreen('scene-screen');
+  // Set up canvas click
+  canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = 800 / rect.width;
+    const scaleY = 320 / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+
+    if (state.typing) {
+      clearInterval(typeInterval);
+      const el = document.getElementById('dialogue-text');
+      const full = el.getAttribute('data-full') || el.textContent;
+      el.textContent = full;
+      state.typing = false;
+      return;
+    }
+
+    const item = getHoveredItem(mx, my, state.room);
+    if (item) handleItemClick(item.id);
+  });
+
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = 800 / rect.width;
+    const scaleY = 320 / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const item = getHoveredItem(mx, my, state.room);
+    if (item) {
+      showOverlay(item.label);
+      canvas.style.cursor = 'pointer';
+    } else {
+      hideOverlay();
+      canvas.style.cursor = 'crosshair';
+    }
+  });
+
+  goToRoom(0);
+}
+
+// ─── AMBIENT ANIMATION ────────────────────────────────────────────────────
+
+let animFrame = 0;
+function ambientTick() {
+  animFrame++;
+  // Redraw every 60 frames for subtle flicker
+  if (animFrame % 60 === 0 && state.room !== undefined) {
+    const room = rooms[state.room];
+    if (room && room.bg) room.bg();
+  }
+  requestAnimationFrame(ambientTick);
+}
+ambientTick();
+</script>
+</body>
+</html>
